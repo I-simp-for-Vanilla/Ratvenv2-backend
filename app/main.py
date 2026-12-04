@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-from .routers import databases, tables, query, googleScholar
+from .routers import databases, tables, query, googleScholar, terminal
 
 app = FastAPI(title="SGBD API")
 
@@ -19,3 +19,4 @@ app.include_router(databases.router)
 app.include_router(tables.router)
 app.include_router(query.router)
 app.include_router(googleScholar.router)
+app.include_router(terminal.router)

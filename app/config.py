@@ -8,6 +8,7 @@ class Settings(BaseSettings):
     db_port: int = 3306
     pool_size: int = 30
     serApiToken: str
+    terminalSandboxPath: str
 
     class Config:
         env_file = ".env"
