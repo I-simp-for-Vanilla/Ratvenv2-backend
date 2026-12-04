@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     db_password: str
     db_port: int = 3306
     pool_size: int = 30
+    serApiToken: str
 
     class Config:
         env_file = ".env"

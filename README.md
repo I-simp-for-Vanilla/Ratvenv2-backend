@@ -181,3 +181,6 @@ connexion via websocket au backend qui execute des commandes terminal.
 
 https://chat.mistral.ai/work/6ccb8cb1-f8d2-4635-9433-962cef25c8ba
 
+
+### Moteur de recherche vers google scholar (ou autre)
+
