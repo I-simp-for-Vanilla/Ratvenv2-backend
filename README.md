@@ -7,7 +7,7 @@ source .venv/bin/activate
 ```
 
 ```bash
-uvicorn main:app --reload
+uvicorn app.main:app --reload
 ```
 
 ## APIS
