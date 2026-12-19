@@ -7,7 +7,7 @@ from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import Literal
 
-from ..services.assistant import create_payload
+from ..LLM.assistant import create_payload
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 

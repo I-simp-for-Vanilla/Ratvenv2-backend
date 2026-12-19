@@ -1,8 +1,10 @@
 import os
 
+from .personnality import get_personnality
+
 MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")  # ← ton modèle
 
-BASE_PROMPT = "Tu es l'assistant de Ratven, un gestionnaire de bases MySQL. Réponds en français, en markdown."
+BASE_PROMPT = get_personnality()
 SKILL_PROMPTS = {
     "sql": "Écris des requêtes MySQL correctes et commente-les brièvement.",
     "expliquer": "Explique pas à pas, de façon pédagogique.",
@@ -36,7 +38,7 @@ def source_context(source_id: str) -> str:
 
 
 def build_system(skill: str | None, sources: list[str]) -> str:
-    parts = [BASE_PROMPT, SKILL_PROMPTS.get(skill or "", "")]
+    parts = [get_personnality(), SKILL_PROMPTS.get(skill or "", "")]
     if sources:
         parts.append("Contexte fourni par l'utilisateur :\n" + "\n\n".join(source_context(s) for s in sources))
     return "\n\n".join(p for p in parts if p)
