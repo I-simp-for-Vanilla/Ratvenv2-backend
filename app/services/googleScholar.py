@@ -28,5 +28,16 @@ def searchGoogleScholar(q, hl="fr", as_ylo = 2022, num=20, start=0):
 
     return data.get("organic_results", [])
 
+def getSerpApiCredits():
+    """Crédits SerpApi utilisés ce mois-ci et restants. Cet appel ne consomme pas de crédit."""
+    try:
+        r = requests.get("https://serpapi.com/account.json", params={"api_key": os.getenv("serApiToken")}, timeout=10)
+        r.raise_for_status()
+        account = r.json()
+        return {"credits_used": account["this_month_usage"], "credits_left": account["total_searches_left"]}
+    except (requests.RequestException, KeyError, ValueError):
+        # Le message d'origine contient l'URL, donc la clé d'API : on ne le propage pas
+        raise RuntimeError("SerpApi n'a pas renvoyé le nombre de crédits (clé invalide ou service injoignable)") from None
+
 if __name__ == "__main__":
     print(searchGoogleScholar("LLM"))
