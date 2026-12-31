@@ -140,9 +140,9 @@ def create_table(conn, db_name, table):
     cur = conn.cursor(dictionary=True)
 
     try:
-        sql = "CREATE TABLE IF NOT EXISTS " + table.name + "("
+        sql = "CREATE TABLE " + table.name + "("
         for col in table.columns:
-            sql += f" {col.name} {col.type}{" PRIMARY KEY" if col.primary_key else "" }{" AUTO_INCREMENT" if col.auto_increment else "" }{" UNIQUE" if not col.unique else "" }{" NOT NULL" if not col.nullable else "" },"
+            sql += f" {col.name} {col.type}{" PRIMARY KEY" if col.primary_key else "" }{" AUTO_INCREMENT" if col.auto_increment else "" }{" UNIQUE" if col.unique else "" }{" NOT NULL" if not col.nullable else "" },"
         sql = sql[:-1] + ")"
 
         if table.engine and table.engine != "" : sql += f" ENGINE = {table.engine}"

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from ..database import get_connection
 from ..schemas import TableCreate, TableRename # Importe le modèle de body de la route post
 from ..services import tables
@@ -31,11 +31,17 @@ def rename_table(db_name: str, table_name: str, table: TableRename, conn=Depends
 
 @router.post("", status_code=201)
 def create_table(db_name: str, table: TableCreate, conn=Depends(get_connection)):
-    tables.create_table(conn, db_name, table)
+    try:
+        tables.create_table(conn, db_name, table)
+    except tables.QueryError as e:
+        raise HTTPException(400, str(e)) from e
     return {"created": f"{db_name}.{table.name}"}
 
 
 @router.delete("/{table_name}")
 def drop_table(db_name: str, table_name: str, conn=Depends(get_connection)):
-    tables.drop_table(conn, db_name, table_name)
+    try:
+        tables.drop_table(conn, db_name, table_name)
+    except tables.QueryError as e:
+        raise HTTPException(400, str(e)) from e
     return {"droped": f"{db_name}.{table_name}"}
