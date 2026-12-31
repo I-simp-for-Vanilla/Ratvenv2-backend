@@ -1,3 +1,5 @@
 .env
 connectors.json
 terminal-sandbox/*
+__pycache__/
+*.pyc
