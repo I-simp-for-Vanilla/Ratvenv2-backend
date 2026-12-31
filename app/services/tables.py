@@ -1,5 +1,6 @@
 from typing import Any, Optional
 
+from fastapi import HTTPException
 from mysql.connector import Error, connect
 
 from ..security import check_ident
@@ -38,27 +39,13 @@ def get_tables(conn, db_name):
         cur.close()
 
 
-def compute_width(rows, columns):
-    for key in columns:
-        max_width = 140
-        if "varchar" in key["type"] or key["type"] == "text":
-            max_width = 200
-            for row in rows:
-                current_width = len(row[key["name"]]) * 4
-                if max_width < current_width and current_width < 500:
-                    max_width = current_width
-                elif current_width > 500:
-                    max_width = 500
-
-        key["width"] = max_width
-    
-
-
 def select_table(conn, db_name, table_name, columns, filter, order_by, limit):
+    """Au plus `limit` lignes ; `truncated` indique que la table en contient davantage."""
     check_ident(db_name)
+    table_infos = get_infos_table(conn, db_name, table_name)  # 404 si la table n'existe pas
     cur = conn.cursor(dictionary=True)
 
-    sql = f"SELECT {columns if columns !="" else "*"} FROM {table_name}"
+    sql = f"SELECT {columns if columns !="" else "*"} FROM `{table_name}`"
 
     if filter != "" :
         sql += f" WHERE {filter}"
@@ -66,8 +53,7 @@ def select_table(conn, db_name, table_name, columns, filter, order_by, limit):
     if order_by != "" :
         sql += f" ORDER BY {order_by}"
 
-    if limit != "" :
-        sql += f" LIMIT {limit}"
+    sql += f" LIMIT {limit + 1}"  # une ligne de plus pour savoir s'il en reste
 
     print(sql)
 
@@ -81,11 +67,7 @@ def select_table(conn, db_name, table_name, columns, filter, order_by, limit):
             for row in cur.fetchall()
         ]
 
-        table_infos = get_infos_table(conn, db_name, table_name)
-
-        compute_width(rows, table_infos["columns"])
-
-        return {"columns": table_infos["columns"], "rows": rows}
+        return {"columns": table_infos["columns"], "rows": rows[:limit], "truncated": len(rows) > limit}
     except Error as e:
         conn.rollback()
         raise QueryError(str(e)) from e
@@ -93,14 +75,14 @@ def select_table(conn, db_name, table_name, columns, filter, order_by, limit):
         cur.close()
 
 def get_infos_table(conn, db_name, table):
-    sql = f"SELECT t.table_schema AS database_name, t.table_name AS table_name, t.engine AS engine, t.table_rows AS row_count, (SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = t.table_schema AND c.table_name = t.table_name) AS column_count, ROUND((t.data_length + t.index_length) / 1024 / 1024, 2) AS size_mb, t.update_time AS last_update FROM information_schema.tables t WHERE t.table_schema = '{db_name}' AND t.table_type = 'BASE TABLE' AND t.table_name   = '{table}';"
-    sql2 = f"SELECT column_name As name, column_type As type FROM information_schema.columns WHERE table_schema = '{db_name}' AND table_name = '{table}' ORDER BY ordinal_position;"
+    sql = "SELECT t.table_schema AS database_name, t.table_name AS table_name, t.engine AS engine, t.table_rows AS row_count, (SELECT COUNT(*) FROM information_schema.columns c WHERE c.table_schema = t.table_schema AND c.table_name = t.table_name) AS column_count, ROUND((t.data_length + t.index_length) / 1024 / 1024, 2) AS size_mb, t.update_time AS last_update FROM information_schema.tables t WHERE t.table_schema = %s AND t.table_name = %s;"
+    sql2 = "SELECT column_name As name, column_type As type FROM information_schema.columns WHERE table_schema = %s AND table_name = %s ORDER BY ordinal_position;"
 
     cur = conn.cursor(dictionary=True)
 
     try:
 
-        cur.execute(sql)
+        cur.execute(sql, (db_name, table))
 
         # Requête qui renvoie des lignes : SELECT, SHOW, DESCRIBE, EXPLAIN...
         databases = [
@@ -108,9 +90,12 @@ def get_infos_table(conn, db_name, table):
             for row in cur.fetchall()
         ]
 
+        if not databases:
+            raise HTTPException(404, f"Table inconnue : {db_name}.{table}")
+
         res = databases[0]
 
-        cur.execute(sql2)
+        cur.execute(sql2, (db_name, table))
 
         columns = [
             {k: _serialize(v) for k, v in row.items()}
@@ -120,7 +105,6 @@ def get_infos_table(conn, db_name, table):
         for column in columns:
             column["label"] = column["name"]
             column["key"] = column["name"]
-            column["width"] = 140
 
         res["columns"] = columns
 

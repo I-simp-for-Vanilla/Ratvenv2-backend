@@ -1,7 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Query
 from ..database import get_connection
 from ..schemas import TableCreate, TableRename # Importe le modèle de body de la route post
 from ..services import tables
+
+DEFAULT_ROWS = 1000   # lignes renvoyées sans `limit` explicite
+MAX_ROWS = 10000      # plafond de `limit`
 
 router = APIRouter(prefix="/databases/{db_name}/tables", tags=["tables"])
 
@@ -12,7 +15,7 @@ def get_tables(db_name: str, conn=Depends(get_connection)):
 
 
 @router.get("/{table_name}")
-def select_table(db_name: str, table_name: str, columns = "", filter = "", order_by = "", limit = "", conn=Depends(get_connection)):
+def select_table(db_name: str, table_name: str, columns = "", filter = "", order_by = "", limit: int = Query(DEFAULT_ROWS, ge=1, le=MAX_ROWS), conn=Depends(get_connection)):
     result = tables.select_table(conn, db_name, table_name, columns, filter, order_by, limit)
     return {"result": result}
 
