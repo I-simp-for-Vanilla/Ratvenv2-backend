@@ -2,12 +2,15 @@ import json
 import os
 
 import httpx
-from fastapi import APIRouter
+from fastapi import APIRouter, Depends
 from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from typing import Literal
 
+from ..database import get_connection
+
 from ..LLM.assistant import create_payload
+from ..LLM.skills import loadSkill, getSkills
 
 router = APIRouter(prefix="/assistant", tags=["assistant"])
 
@@ -21,21 +24,40 @@ class Message(BaseModel):
 
 class ChatIn(BaseModel):
     messages: list[Message]
-    skill: str | None = None
+    skill: list[str] = []
     sources: list[str] = []  # "table:ecole.clients", "file:nettoyage.sql"
 
 
 def line(**data) -> str:
     return json.dumps(data, ensure_ascii=False) + "\n"
 
+@router.get("/skill/{skillName}")
+def testLoadSkill(skillName: str):
+    return loadSkill(skillName)
+
+@router.get("/skill")
+def tesGetSkills(conn=Depends(get_connection)):
+    return getSkills(conn)
 
 @router.post("/payload")
 def getPayload(body: ChatIn):
     return create_payload(body)
 
+@router.post("/test")
+async def chat(body: ChatIn):
+    #print(body)
+    payload = create_payload(body)
+    print(payload)
+    return payload
+
 @router.post("/chat")
 async def chat(body: ChatIn):
+    print("Body :\n")
+    print(body)
     payload = create_payload(body)
+    print("\n\n\n")
+    print("Payload :\n")
+    print(payload)
 
     async def stream():
         try:

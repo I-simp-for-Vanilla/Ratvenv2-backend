@@ -48,4 +48,5 @@ def execute(body: ExecuteIn):
             finally:
                 cur.close()
         conn.rollback() if failed else conn.commit()
+    print(jsonable_encoder({"results": results}))
     return jsonable_encoder({"results": results})

@@ -1,6 +1,7 @@
 import os
 
 from .personnality import get_personnality
+from .skills import loadSkill
 
 MODEL = os.getenv("OLLAMA_MODEL", "llama3.2")  # ← ton modèle
 
@@ -38,10 +39,15 @@ def source_context(source_id: str) -> str:
 
 
 def build_system(skill: str | None, sources: list[str]) -> str:
-    parts = [get_personnality(), SKILL_PROMPTS.get(skill or "", "")]
+    parts = [get_personnality()]
+    if len(skill) != 0:
+        parts.append("Utilise les skills suivant :")
+    for sk in skill:
+        parts.append(f"skill {sk} :\n\n {loadSkill(sk)}\n\n fin du skill {sk}")
     if sources:
         parts.append("Contexte fourni par l'utilisateur :\n" + "\n\n".join(source_context(s) for s in sources))
-    return "\n\n".join(p for p in parts if p)
+    print(parts)
+    return "\n\n".join(parts)
 
 
 def create_payload(body):
